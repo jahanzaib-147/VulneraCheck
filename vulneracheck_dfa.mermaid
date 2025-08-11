@@ -1,0 +1,123 @@
+stateDiagram-v2
+    [*] --> START
+    
+    START --> SCAN : Read Input Character
+    
+    %% XSS Pattern Detection - <script> tag
+    SCAN --> XSS_OPEN : '<'
+    XSS_OPEN --> XSS_S : 's'
+    XSS_S --> XSS_SC : 'c'
+    XSS_SC --> XSS_SCR : 'r'
+    XSS_SCR --> XSS_SCRI : 'i'
+    XSS_SCRI --> XSS_SCRIP : 'p'
+    XSS_SCRIP --> XSS_SCRIPT : 't'
+    XSS_SCRIPT --> XSS_ACCEPT : '>' 
+    
+    %% XSS Pattern Detection - eval() function
+    SCAN --> EVAL_E : 'e'
+    EVAL_E --> EVAL_EV : 'v'
+    EVAL_EV --> EVAL_EVA : 'a'
+    EVAL_EVA --> EVAL_EVAL : 'l'
+    EVAL_EVAL --> XSS_ACCEPT : '('
+    
+    %% XSS Pattern Detection - alert() function
+    SCAN --> ALERT_A : 'a'
+    ALERT_A --> ALERT_AL : 'l'
+    ALERT_AL --> ALERT_ALE : 'e'
+    ALERT_ALE --> ALERT_ALER : 'r'
+    ALERT_ALER --> ALERT_ALERT : 't'
+    ALERT_ALERT --> XSS_ACCEPT : '('
+    
+    %% SQL Injection Pattern Detection - SELECT
+    SCAN --> SQL_S : 'S'
+    SQL_S --> SQL_SE : 'E'
+    SQL_SE --> SQL_SEL : 'L'
+    SQL_SEL --> SQL_SELE : 'E'
+    SQL_SELE --> SQL_SELEC : 'C'
+    SQL_SELEC --> SQL_SELECT : 'T'
+    SQL_SELECT --> SQL_ACCEPT : ' '
+    
+    %% SQL Injection Pattern Detection - OR 1=1
+    SCAN --> OR_O : 'O'
+    OR_O --> OR_OR : 'R'
+    OR_OR --> OR_SPACE : ' '
+    OR_SPACE --> OR_1 : '1'
+    OR_1 --> OR_EQ : '='
+    OR_EQ --> OR_ONE : '1'
+    OR_ONE --> SQL_ACCEPT : accept
+    
+    %% SQL Injection Pattern Detection - UNION SELECT
+    SCAN --> UNION_U : 'U'
+    UNION_U --> UNION_UN : 'N'
+    UNION_UN --> UNION_UNI : 'I'
+    UNION_UNI --> UNION_UNIO : 'O'
+    UNION_UNIO --> UNION_UNION : 'N'
+    UNION_UNION --> UNION_SPACE : ' '
+    UNION_SPACE --> UNION_S : 'S'
+    UNION_S --> UNION_SE : 'E'
+    UNION_SE --> UNION_SEL : 'L'
+    UNION_SEL --> UNION_SELE : 'E'
+    UNION_SELE --> UNION_SELEC : 'C'
+    UNION_SELEC --> UNION_SELECT : 'T'
+    UNION_SELECT --> SQL_ACCEPT : ' '
+    
+    %% Shell Injection Pattern Detection - system()
+    SCAN --> SYS_S : 's'
+    SYS_S --> SYS_SY : 'y'
+    SYS_SY --> SYS_SYS : 's'
+    SYS_SYS --> SYS_SYST : 't'
+    SYS_SYST --> SYS_SYSTE : 'e'
+    SYS_SYSTE --> SYS_SYSTEM : 'm'
+    SYS_SYSTEM --> SHELL_ACCEPT : '('
+    
+    %% Shell Injection Pattern Detection - rm -rf
+    SCAN --> RM_R : 'r'
+    RM_R --> RM_RM : 'm'
+    RM_RM --> RM_SPACE : ' '
+    RM_SPACE --> RM_DASH : '-'
+    RM_DASH --> RM_R2 : 'r'
+    RM_R2 --> RM_RF : 'f'
+    RM_RF --> SHELL_ACCEPT : ' '
+    
+    %% Accept States (Final States)
+    XSS_ACCEPT --> THREAT_LEVEL_1 : XSS Pattern Detected
+    SQL_ACCEPT --> THREAT_LEVEL_2 : SQL Pattern Detected  
+    SHELL_ACCEPT --> THREAT_LEVEL_3 : Shell Pattern Detected
+    
+    %% Severity Classification
+    THREAT_LEVEL_1 --> REPORT : Medium Severity (Tier 1)
+    THREAT_LEVEL_2 --> REPORT : High Severity (Tier 2)
+    THREAT_LEVEL_3 --> REPORT : Critical Severity (Tier 3)
+    
+    %% Continue scanning for more patterns
+    XSS_ACCEPT --> SCAN : Continue Scanning
+    SQL_ACCEPT --> SCAN : Continue Scanning
+    SHELL_ACCEPT --> SCAN : Continue Scanning
+    
+    %% Reject transitions (back to scanning)
+    XSS_OPEN --> SCAN : other_char
+    XSS_S --> SCAN : other_char
+    XSS_SC --> SCAN : other_char
+    XSS_SCR --> SCAN : other_char
+    XSS_SCRI --> SCAN : other_char
+    XSS_SCRIP --> SCAN : other_char
+    
+    EVAL_E --> SCAN : other_char
+    EVAL_EV --> SCAN : other_char
+    EVAL_EVA --> SCAN : other_char
+    EVAL_EVAL --> SCAN : other_char
+    
+    SQL_S --> SCAN : other_char
+    SQL_SE --> SCAN : other_char
+    SQL_SEL --> SCAN : other_char
+    SQL_SELE --> SCAN : other_char
+    SQL_SELEC --> SCAN : other_char
+    
+    %% Default transitions
+    SCAN --> SCAN : other_characters
+    
+    %% End of input
+    SCAN --> CLEAN : EOF
+    CLEAN --> REPORT : No Threats Detected
+    
+    REPORT --> [*] : Generate Report
